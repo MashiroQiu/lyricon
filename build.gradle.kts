@@ -11,8 +11,8 @@ plugins {
 }
 
 extra["appPackageName"] = "io.github.proify.lyricon"
-extra["appVersionCode"] = 52
-extra["appVersionName"] = "1.0.50.nightly.20261128"
+extra["appVersionCode"] = 60
+extra["appVersionName"] = "1.0.50-xy21-api102-20261206"
 extra["compileSdkVersion"] = 37
 extra["targetSdkVersion"] = 37
 extra["minSdkVersion"] = 29
