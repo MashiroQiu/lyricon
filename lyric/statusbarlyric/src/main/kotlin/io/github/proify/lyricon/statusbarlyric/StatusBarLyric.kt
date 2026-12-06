@@ -473,6 +473,7 @@ class StatusBarLyric(
     }
 
     override fun onDetachedFromWindow() {
+        if (viewTreeObserver.isAlive) viewTreeObserver.removeOnGlobalLayoutListener(cameraLayoutListener)
         super.onDetachedFromWindow()
         // 释放计时任务与动画：detach 后不应再回调修改可见性，也不应持有已移除的 View
         timeoutController.release()
@@ -582,11 +583,6 @@ class StatusBarLyric(
         logoView.animate().setListener(null)
         logoView.animate().cancel()
         logoView.clearProgress()
-    }
-
-    override fun onDetachedFromWindow() {
-        if (viewTreeObserver.isAlive) viewTreeObserver.removeOnGlobalLayoutListener(cameraLayoutListener)
-        super.onDetachedFromWindow()
     }
 
     fun setUserHideLyric(hide: Boolean) {
