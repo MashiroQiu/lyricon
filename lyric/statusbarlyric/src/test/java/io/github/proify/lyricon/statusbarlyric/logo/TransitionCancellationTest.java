@@ -60,7 +60,7 @@ public class TransitionCancellationTest {
         void start(Runnable action) {
             YoYoAnimation.INSTANCE.switchContent(view, config, config, target -> {
                 action.run(); return Unit.INSTANCE;
-            });
+            }, (target, cancelled) -> Unit.INSTANCE, false);
         }
         public void close() { yoyo.close(); }
     }

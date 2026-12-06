@@ -60,8 +60,8 @@ class ProviderLogoStrategy(
     }
 
     override fun onAttach() {
-        // detach 期间可能释放过 Bitmap，这里按需重建
-        if (view.drawable == null && isEffective) {
+        // 首次解码可能早于布局，重新附加时按当前尺寸重试。
+        if (view.drawable == null && view.providerLogo != null) {
             updateContent()
         }
     }
