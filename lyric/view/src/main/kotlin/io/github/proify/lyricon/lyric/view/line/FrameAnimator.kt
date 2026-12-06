@@ -18,6 +18,7 @@ internal class FrameAnimator(
     private val onFrame: (deltaNanos: Long) -> Boolean,
     private val requestInvalidate: () -> Unit,
     private val shouldRun: () -> Boolean,
+    private val keepRunning: () -> Boolean = shouldRun,
     private val post: (Runnable) -> Unit,
     private val removePost: (Runnable) -> Unit,
     private val frameIntervalNanos: Long = 0L,
@@ -78,7 +79,7 @@ internal class FrameAnimator(
         if (frameGeneration != generation) return
         if (changed) requestInvalidate()
 
-        if (running && shouldRun()) {
+        if (running && shouldRun() && (changed || keepRunning())) {
             // Leave the next vsync to Android; preserve real elapsed time for scroll/highlight.
             scheduleFrame(this, maxOf(
                 (frameIntervalNanos / 1_000_000L - 1).coerceAtLeast(0),

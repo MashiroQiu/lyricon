@@ -49,12 +49,12 @@ dependencies {
     implementation(project(":bridge"))
     implementation(project(":common"))
     implementation(project(":lyric:view"))
-    implementation(project(":lyric:model"))
     implementation(project(":lyric:style"))
     implementation(project(":lyric:ai"))
     implementation(project(":lyric:statusbarlyric"))
-    implementation(project(":lyric:bridge:central"))
     implementation(project(":opencc-lite"))
+
+    implementation(project(":lyric:bridge:central"))
 
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)

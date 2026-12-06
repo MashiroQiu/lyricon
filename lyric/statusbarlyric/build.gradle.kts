@@ -35,15 +35,14 @@ android {
 dependencies {
     implementation(project(":common"))
     implementation(project(":lyric:view"))
-    implementation(project(":lyric:model"))
     implementation(project(":lyric:style"))
 
-    implementation(project(":lyric:bridge:subscriber"))
+    api(project(":lyric:bridge:subscriber"))
 
     implementation(libs.androidx.core.ktx)
     testImplementation(libs.junit)
     testImplementation("org.mockito:mockito-core:5.18.0")
-    testImplementation("com.daimajia.androidanimations:library:2.4@aar")
+    testImplementation(project(":yoyo"))
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

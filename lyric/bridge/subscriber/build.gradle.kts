@@ -42,7 +42,7 @@ android {
 
 dependencies {
     implementation(project(":common"))
-    api(project(":lyric:model"))
+    api(libs.lyricon.lyric.model)
     api(libs.kotlinx.serialization.json)
     api(libs.androidx.core.ktx)
 

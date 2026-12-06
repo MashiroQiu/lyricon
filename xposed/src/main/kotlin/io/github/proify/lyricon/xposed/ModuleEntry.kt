@@ -15,7 +15,7 @@ import android.graphics.Rect
 import android.view.ViewGroup
 import androidx.annotation.Keep
 import io.github.libxposed.api.XposedInterface
-import io.github.proify.android.extensions.json
+import io.github.proify.common.android.extensions.json
 import io.github.proify.lyricon.common.util.ReloadableBinders
 import io.github.proify.lyricon.common.util.ReloadJobs
 import io.github.proify.lyricon.xposed.hook.ReloadResources

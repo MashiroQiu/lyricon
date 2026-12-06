@@ -10,12 +10,12 @@ import android.graphics.Rect
 import android.view.View
 import io.github.proify.lyricon.xposed.systemui.hook.MiuiIslandHooker
 import android.os.Handler
+import io.github.proify.common.android.extensions.crc32
 import java.util.concurrent.atomic.AtomicBoolean
-import io.github.proify.android.extensions.crc32
 import io.github.proify.lyricon.lyric.model.Song
 import io.github.proify.lyricon.lyric.style.LyricStyle
 import io.github.proify.lyricon.statusbarlyric.StatusBarLyric
-import io.github.proify.lyricon.statusbarlyric.logo.CoverStrategy
+import io.github.proify.lyricon.statusbarlyric.logo.CoverLogoStrategy
 import io.github.proify.lyricon.subscriber.ActivePlayerListener
 import io.github.proify.lyricon.subscriber.ProviderInfo
 import io.github.proify.lyricon.xposed.logger.YLog
@@ -67,6 +67,10 @@ object LyricViewController : ActivePlayerListener,
     var currentSong: Song? = null
         private set
 
+    private var currentText: String? = null
+    private var currentProvider: ProviderInfo? = null
+    private var currentCover: File? = null
+
     /** 用于处理 UI 刷新任务的 Handler */
     private val mainHandler by lazy { Handler(MAIN_LOOPER) }
 
@@ -98,6 +102,9 @@ object LyricViewController : ActivePlayerListener,
         OplusCapsuleHooker.unregisterListener(this)
         NotificationCoverHelper.unregisterListener(this)
         currentSong = null
+        currentText = null
+        currentProvider = null
+        currentCover = null
     }
 
     /**
@@ -107,6 +114,7 @@ object LyricViewController : ActivePlayerListener,
     override fun onSongChanged(song: Song?) {
         YLog.info(TAG, "onSongChanged: id=${song?.id}, name=${song?.name}, lines=${song?.lyrics?.size ?: 0}")
         this.currentSong = song
+        currentText = null
 
         updateAllControllers {
             lyricView.setSong(song)
@@ -137,8 +145,12 @@ object LyricViewController : ActivePlayerListener,
     override fun onActiveProviderChanged(providerInfo: ProviderInfo?) {
         YLog.info(TAG, "onActiveProviderChanged: $providerInfo")
 
+        currentProvider = providerInfo
         this.activePackage = providerInfo?.playerPackageName.orEmpty()
         currentSong = null
+        currentText = null
+        currentCover = null
+        lastCoverSignature = 0L
         currentLogicPosition = 0L
         isPlaying = false
         mainHandler.removeCallbacks(frameUpdater)
@@ -188,7 +200,9 @@ object LyricViewController : ActivePlayerListener,
      * @param text 歌词文本内容
      */
     override fun onReceiveText(text: String?) {
-        YLog.info(TAG, "onReceiveText: $text")
+        YLog.debug(TAG, "onReceiveText: hasText=${!text.isNullOrBlank()}")
+        currentSong = null
+        currentText = text
         updateAllControllers { lyricView.setText(text) }
     }
 
@@ -223,6 +237,21 @@ object LyricViewController : ActivePlayerListener,
         LyricDataHub.reprocessCurrentSong()
     }
 
+    internal fun restoreView(controller: StatusBarViewController) {
+        val provider = currentProvider ?: return
+        val view = controller.lyricView
+        view.logoView.activePackage = provider.playerPackageName
+        view.logoView.providerLogo = provider.logo
+        view.logoView.coverFile = currentCover
+        controller.updateCoverThemeColors(currentCover)
+        refreshTranslationVisibility(view)
+        view.updateDisplayTranslation(displayRoma = isDisplayRoma)
+        view.setPlaying(isPlaying)
+        val text = currentText
+        if (text != null) view.setText(text) else view.setSong(currentSong)
+        view.seekTo(currentLogicPosition)
+    }
+
     /**
      * 针对新播放器重置视图状态。
      * @param controller 具体的控制器实例
@@ -236,6 +265,8 @@ object LyricViewController : ActivePlayerListener,
         val clockId = controller.context.resources.getIdentifier("clock", "id", controller.context.packageName)
         controller.statusBarView.findViewById<View>(clockId)?.setOnClickListener(null)
         val view = controller.lyricView
+        view.logoView.coverFile = null
+        controller.updateCoverThemeColors(null)
         view.setSong(null)
         view.setPlaying(false)
         controller.updateLyricStyle(LyricPrefs.getLyricStyle())
@@ -393,10 +424,11 @@ object LyricViewController : ActivePlayerListener,
             lastCoverSignature = 0
         }
 
+        currentCover = coverFile
         updateAllControllers {
             lyricView.logoView.apply {
                 this.coverFile = coverFile
-                (strategy as? CoverStrategy)?.updateContent()
+                (strategy as? CoverLogoStrategy)?.updateContent()
             }
             updateCoverThemeColors(coverFile)
         }

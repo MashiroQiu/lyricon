@@ -47,7 +47,7 @@ configure<LibraryExtension> {
 
 dependencies {
     implementation(project(":common"))
-    api(project(":lyric:model"))
+    api(libs.lyricon.lyric.model)
     api(libs.androidx.core.ktx)
     api(libs.androidx.appcompat.resources)
     api(libs.kotlinx.serialization.json)

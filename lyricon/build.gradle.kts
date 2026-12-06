@@ -83,7 +83,7 @@ configure<ApplicationExtension> {
 
 dependencies {
     compileOnly(libs.libxposed.api)
-    implementation(project(":app"))
+    implementation(project(":ui"))
     implementation(project(":xposed"))
 
     testImplementation(libs.junit)

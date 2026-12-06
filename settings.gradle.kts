@@ -25,19 +25,16 @@ dependencyResolutionManagement {
 
 include(
     ":lyricon",
-    ":app",
+    ":ui",
     ":bridge",
     ":xposed",
     ":common",
+    ":yoyo"
 )
 
-include(":lyric:bridge:central")
-include(":lyric:bridge:provider")
-include(":lyric:bridge:subscriber")
-include(":lyric:bridge:centralapp")
+include(":lyric:bridge:central", ":lyric:bridge:provider", ":lyric:bridge:subscriber")
 include(":lyric:bridge:localcentralapp")
 
-include(":lyric:model")
 include(":lyric:view")
 include(":lyric:style")
 include(":lyric:ai")

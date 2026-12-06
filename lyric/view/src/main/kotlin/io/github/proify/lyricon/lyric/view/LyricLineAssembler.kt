@@ -18,20 +18,26 @@ internal class LyricLineAssembler(
 ) {
     private val wordBuilder = RelativeWordBuilder()
 
-    fun updateFlags(displayTranslation: Boolean, displayRoma: Boolean,
-                    enableRelativeProgress: Boolean, enableRelativeHighlight: Boolean) {
+    fun updateFlags(
+        displayTranslation: Boolean, displayRoma: Boolean,
+        enableRelativeProgress: Boolean, enableRelativeHighlight: Boolean
+    ) {
         this.displayTranslation = displayTranslation
         this.displayRoma = displayRoma
         this.enableRelativeProgress = enableRelativeProgress
         this.enableRelativeHighlight = enableRelativeHighlight
     }
 
-    data class MainResult(val line: LyricLine, val isScrollOnly: Boolean)
+    data class MainResult(
+        val line: LyricLine,
+        val isScrollOnly: Boolean,
+        val syntheticSingleWord: Boolean,
+    )
 
-    fun buildMain(source: IRichLyricLine?): MainResult {
-        if (source == null) return MainResult(LyricLine(), false)
+    fun buildMain(source: IRichLyricLine?, isTitle: Boolean): MainResult {
+        if (source == null) return MainResult(LyricLine(), false, false)
 
-        val shouldGen = enableRelativeProgress && source.isTitleLine().not()
+        val shouldGen = enableRelativeProgress && !isTitle
         val words = if (shouldGen) {
             wordBuilder.build(source, source.text, source.words)
         } else source.words
@@ -42,13 +48,19 @@ internal class LyricLineAssembler(
             isAlignedRight = source.isAlignedRight, metadata = source.metadata,
             text = source.text, words = words
         )
-        return MainResult(line, generated && !enableRelativeHighlight)
+        val syntheticSingleWord = generated && line.words?.size == 1
+        return MainResult(line, generated && !enableRelativeHighlight, syntheticSingleWord)
     }
 
-    data class SecondaryResult(val line: LyricLine, val alwaysShow: Boolean, val isScrollOnly: Boolean)
+    data class SecondaryResult(
+        val line: LyricLine,
+        val alwaysShow: Boolean,
+        val isScrollOnly: Boolean,
+        val syntheticSingleWord: Boolean,
+    )
 
     fun buildSecondary(source: IRichLyricLine?): SecondaryResult {
-        if (source == null) return SecondaryResult(LyricLine(), false, false)
+        if (source == null) return SecondaryResult(LyricLine(), false, false, false)
 
         var generated = false
         val line = LyricLine().apply {
@@ -85,6 +97,12 @@ internal class LyricLineAssembler(
                         || line.words?.firstOrNull()?.begin?.let { (it - source.begin) < 500 } == true
                 )
 
-        return SecondaryResult(line, alwaysShow, generated && !enableRelativeHighlight)
+        val syntheticSingleWord = generated && line.words?.size == 1
+        return SecondaryResult(
+            line,
+            alwaysShow,
+            generated && !enableRelativeHighlight,
+            syntheticSingleWord
+        )
     }
 }

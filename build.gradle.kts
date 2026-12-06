@@ -7,19 +7,18 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     id("com.vanniktech.maven.publish") version "0.37.0" apply false
     alias(libs.plugins.jetbrains.kotlin.jvm) apply false
-    id("com.mikepenz.aboutlibraries.plugin.android") version "15.1.1" apply false
+    id("com.mikepenz.aboutlibraries.plugin.android") version "15.3.0" apply false
 }
 
 extra["appPackageName"] = "io.github.proify.lyricon"
-extra["appVersionCode"] = 59
-extra["appVersionName"] = "1.0.40.rc-xy21-hotreload-stale-r3"
+extra["appVersionCode"] = 52
+extra["appVersionName"] = "1.0.50.nightly.20261128"
 extra["compileSdkVersion"] = 37
 extra["targetSdkVersion"] = 37
 extra["minSdkVersion"] = 29
 
-extra["providerSdkVersion"] = "0.1.80"
-extra["subscriberSdkVersion"] = "0.1.80"
-extra["lyricModelVersion"] = "0.1.80"
+extra["providerSdkVersion"] = libs.versions.lyricon.provider.get()
+extra["subscriberSdkVersion"] = libs.versions.lyricon.subscriber.get()
 
 // apk自动导出
 /**

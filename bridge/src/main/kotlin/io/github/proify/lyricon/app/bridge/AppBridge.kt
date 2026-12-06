@@ -14,6 +14,8 @@ object AppBridge {
     @Keep
     fun isActive(): Boolean = false
 
+    const val PREF_NAME_APP_SETTINGS: String = "app_settings"
+
     object LyricStylePrefs {
         const val LYRIC_STYLE_PREF_NAME_PREIFY: String = "lyricon_style_"
 
@@ -23,8 +25,8 @@ object AppBridge {
         const val PREF_NAME_PACKAGE_MANAGER: String =
             LYRIC_STYLE_PREF_NAME_PREIFY + "package_manager"
 
-        const val KEY_ENABLED_PACKAGES: String = "enables"
-        const val KEY_CONFIGURED_PACKAGES: String = "configured"
+        const val KEY_LYRIC_ENABLED_PACKAGES: String = "enables"
+        const val KEY_LYRIC_CONFIGURED_PACKAGES: String = "configured"
 
         fun getPackageStylePrefName(packageName: String): String {
             val prefix = LYRIC_STYLE_PREF_NAME_PREIFY + "app_"
@@ -81,12 +83,34 @@ object AppBridge {
 
         /* ---------- 默认值 ---------- */
 
-        const val DEFAULT_ENABLED: Boolean = true
+        const val DEFAULT_ENABLED: Boolean = false
         const val DEFAULT_HAPTIC: Boolean = true
         const val DEFAULT_SWIPE_LEFT: Int = ACTION_NEXT
         const val DEFAULT_SWIPE_RIGHT: Int = ACTION_PREVIOUS
         const val DEFAULT_TAP: Int = ACTION_SHOW_CLOCK
         const val DEFAULT_LONG_PRESS: Int = ACTION_TOGGLE_PLAY
+    }
+
+    /**
+     * 控制面板外观配置
+     *
+     * 存储于基础样式偏好 (lyricon_style_base) 中,App 端写入,Xposed 端读取。
+     */
+    object LyricControlPanelPrefs {
+
+        /* ---------- 偏好键 ---------- */
+
+        /** 背景模糊半径（px） */
+        const val KEY_BLUR_RADIUS: String = "lyric_style_base_control_blur_radius"
+
+        /** 背景不透明度（百分比 0~100） */
+        const val KEY_OVERLAY_ALPHA: String = "lyric_style_base_control_overlay_alpha"
+
+        /* ---------- 默认值与范围 ---------- */
+
+        const val DEFAULT_BLUR_RADIUS_PX: Int = 300
+        const val MAX_BLUR_RADIUS_PX: Int = 1000
+        const val DEFAULT_OVERLAY_ALPHA_PERCENT: Int = 70
     }
 
 }

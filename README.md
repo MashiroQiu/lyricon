@@ -15,7 +15,6 @@
   <a href="https://github.com/tomakino/lyricon/releases"><img src="https://img.shields.io/github/downloads/tomakino/lyricon/total?style=flat&color=orange" alt="Downloads"></a>
   <a href="https://github.com/tomakino/lyricon/commits"><img src="https://img.shields.io/github/last-commit/tomakino/lyricon?style=flat" alt="Last Commit"></a>
   <a href="https://github.com/tomakino/lyricon/blob/main/LICENSE"><img src="https://img.shields.io/github/license/tomakino/lyricon?style=flat" alt="License"></a>
-  <a href="README-EN.md"><img src="https://img.shields.io/badge/Document-English-red.svg" alt="EN"></a>
 </p>
 
 <p align="center">
@@ -61,23 +60,9 @@
 
 ## 🧩 生态与支持
 
-| 类别       | 资源链接                                                                                      | 说明              |
-|:---------|:------------------------------------------------------------------------------------------|:----------------|
-| **插件库**  | [LyricProvider 仓库](https://github.com/tomakino/LyricProvider)                             | 包含主流音乐平台的适配插件   |
-| **开发插件** | [开发指南](https://github.com/tomakino/lyricon/blob/master/lyric/bridge/provider/README.md)   | 了解如何开发自定义歌词提供插件 |
-| **订阅接口** | [订阅指南](https://github.com/tomakino/lyricon/blob/master/lyric/bridge/subscriber/README.md) | 第三方应用接入词幕歌词的方法  |
-
-### 💡 已原生适配的应用
-
-- [**光锥音乐**](https://coneplayer.trantor.ink/)
-- **Flamingo**
-- [**BBPlayer**](https://bbplayer.roitium.com/)
-- **MobiMusic**
-- [**Kanade**](https://github.com/rcmiku/Kanade)
-- **Sollin Player**
-- [**QZ Music**](https://github.com/lqtmcstudio/QZMusic)
-
-#### 已适配了但没有你的播放器？请[提交 issue](https://github.com/tomakino/lyricon/issues)。
+| 类别       | 资源链接                                                        | 说明           |
+|:-----------|:----------------------------------------------------------------|:---------------|
+| **插件库** | [LyricProvider 仓库](https://github.com/tomakino/LyricProvider) | 歌词提供者仓库 |
 
 ---
 
@@ -90,11 +75,11 @@
 ## ⭐ Star History
 
 <p align="center">
-  <a href="https://www.star-history.com/#tomakino/lyricon&Date">
+  <a href="https://star-history.dera.page/#tomakino/lyricon&type=Date">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tomakino/lyricon&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tomakino/lyricon&type=Date" />
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=tomakino/lyricon&type=Date" width="600" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=tomakino/lyricon&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=tomakino/lyricon&type=Date" />
+      <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=tomakino/lyricon&type=Date" width="600" />
     </picture>
   </a>
 </p>

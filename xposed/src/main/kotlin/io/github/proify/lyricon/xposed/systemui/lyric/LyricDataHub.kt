@@ -45,7 +45,7 @@ object LyricDataHub : ActivePlayerListener {
         onError = { Log.e(TAG, "Song processing failed", it) },
     )
 
-    fun providerSnapshot(): String? = providerInfo?.let { io.github.proify.android.extensions.json.encodeToString(it) }
+    fun providerSnapshot(): String? = providerInfo?.let { io.github.proify.common.android.extensions.json.encodeToString(it) }
 
     fun close() {
         closed = true
