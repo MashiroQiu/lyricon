@@ -221,22 +221,53 @@ object SystemUIMediaUtils {
      */
     fun unregisterListener(l: MediaControllerCallback): Boolean = listeners.remove(l)
 
+    internal fun isPlayingLike(state: Int): Boolean = when (state) {
+        PlaybackState.STATE_PLAYING,
+        PlaybackState.STATE_FAST_FORWARDING,
+        PlaybackState.STATE_REWINDING,
+        PlaybackState.STATE_SKIPPING_TO_NEXT,
+        PlaybackState.STATE_SKIPPING_TO_PREVIOUS -> true
+        else -> false
+    }
+
+    private fun pickBestController(candidates: List<MediaController>): MediaController? {
+        if (candidates.isEmpty()) return null
+        return candidates
+            .filter { isPlayingLike(it.playbackState?.state ?: PlaybackState.STATE_NONE) }
+            .maxByOrNull { it.playbackState?.lastPositionUpdateTime ?: Long.MIN_VALUE }
+            ?: candidates.maxByOrNull { it.playbackState?.lastPositionUpdateTime ?: Long.MIN_VALUE }
+    }
+
     /**
      * 获取指定包名对应的活跃媒体控制器。
      *
-     * 用于"状态栏歌词控制窗口"等场景，向当前播放器下发播放/暂停、上一首/下一首、跳转进度等指令。
+     * 用于"状态栏歌词控制窗口"及手势控制等场景，优先选择正在播放的会话，
+     * 并在未命中或无播放中会话时刷新一次系统活跃会话列表。
      *
-     * @param packageName 目标播放器应用包名，传 null 时返回最近注册的控制器
+     * @param packageName 目标播放器应用包名，传 null 时返回最合适的活跃控制器
      * @return 匹配到的 [MediaController]，未找到时返回 null
      */
     fun getController(packageName: String? = null): MediaController? {
-        if (activeSessions.isEmpty()) return null
         val target = packageName?.takeIf { it.isNotBlank() }
         if (target != null) {
-            return activeSessions.values.firstOrNull { it.packageName == target }?.controller
+            val cached = activeSessions.values
+                .filter { it.packageName == target }
+                .map { it.controller }
+            val cachedBest = pickBestController(cached)
+            if (cachedBest != null && isPlayingLike(cachedBest.playbackState?.state ?: PlaybackState.STATE_NONE)) {
+                return cachedBest
+            }
+            runCatching { mediaSessionManager?.getActiveSessions(null) }
+                .getOrNull()
+                ?.let { fresh ->
+                    updateCallbackRegistrations(fresh)
+                    val refreshed = fresh.filter { it.packageName == target }
+                    pickBestController(refreshed)?.let { return it }
+                }
+            return cachedBest
         }
-        // 返回最近通过 callback 注册的控制器作为兜底
-        return activeSessions.values.lastOrNull()?.controller
+        val allCached = activeSessions.values.map { it.controller }
+        return pickBestController(allCached) ?: allCached.lastOrNull()
     }
 
     /**

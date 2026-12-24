@@ -146,9 +146,9 @@ internal class PlayerCommandStub(
 
         Log.d(TAG, "setPlaybackState2: $state")
 
-        if (state.state == PlaybackState.STATE_BUFFERING) return
+        if (isTransientPlaybackState(state.state)) return
 
-        val isPlaying = state.state == PlaybackState.STATE_PLAYING
+        val isPlaying = isActivePlaybackState(state.state)
         positionTracker.usePlaybackState(
             playing = isPlaying,
             position = state.position,
@@ -240,8 +240,23 @@ internal class PlayerCommandStub(
         }
     }
 
-    private companion object {
+    internal companion object {
         private const val TAG = "PlayerCommandStub"
         private const val MIN_INTERVAL_MS = 16L
+
+        internal fun isTransientPlaybackState(state: Int): Boolean = when (state) {
+            PlaybackState.STATE_BUFFERING,
+            PlaybackState.STATE_CONNECTING -> true
+            else -> false
+        }
+
+        internal fun isActivePlaybackState(state: Int): Boolean = when (state) {
+            PlaybackState.STATE_PLAYING,
+            PlaybackState.STATE_FAST_FORWARDING,
+            PlaybackState.STATE_REWINDING,
+            PlaybackState.STATE_SKIPPING_TO_NEXT,
+            PlaybackState.STATE_SKIPPING_TO_PREVIOUS -> true
+            else -> false
+        }
     }
 }

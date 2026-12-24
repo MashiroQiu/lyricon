@@ -156,4 +156,37 @@ class PlaybackStateTrackerTest {
         assertTrue(tracker.stopDriving())
         assertFalse(tracker.isStateDriven)
     }
+
+    // ---- PlaybackState 分类 ----
+
+    @Test
+    fun transientStatesPreserveCurrentPlaybackFlag() {
+        assertTrue(io.github.proify.lyricon.central.internal.binding.PlayerCommandStub.isTransientPlaybackState(android.media.session.PlaybackState.STATE_BUFFERING))
+        assertTrue(io.github.proify.lyricon.central.internal.binding.PlayerCommandStub.isTransientPlaybackState(android.media.session.PlaybackState.STATE_CONNECTING))
+        assertFalse(io.github.proify.lyricon.central.internal.binding.PlayerCommandStub.isTransientPlaybackState(android.media.session.PlaybackState.STATE_PLAYING))
+        assertFalse(io.github.proify.lyricon.central.internal.binding.PlayerCommandStub.isTransientPlaybackState(android.media.session.PlaybackState.STATE_PAUSED))
+    }
+
+    @Test
+    fun activeStatesIncludeSeekAndSkipTransitions() {
+        val active = listOf(
+            android.media.session.PlaybackState.STATE_PLAYING,
+            android.media.session.PlaybackState.STATE_FAST_FORWARDING,
+            android.media.session.PlaybackState.STATE_REWINDING,
+            android.media.session.PlaybackState.STATE_SKIPPING_TO_NEXT,
+            android.media.session.PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+        )
+        for (state in active) {
+            assertTrue(io.github.proify.lyricon.central.internal.binding.PlayerCommandStub.isActivePlaybackState(state))
+        }
+        val inactive = listOf(
+            android.media.session.PlaybackState.STATE_PAUSED,
+            android.media.session.PlaybackState.STATE_STOPPED,
+            android.media.session.PlaybackState.STATE_NONE,
+            android.media.session.PlaybackState.STATE_ERROR,
+        )
+        for (state in inactive) {
+            assertFalse(io.github.proify.lyricon.central.internal.binding.PlayerCommandStub.isActivePlaybackState(state))
+        }
+    }
 }

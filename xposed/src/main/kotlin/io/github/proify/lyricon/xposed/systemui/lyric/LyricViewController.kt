@@ -70,6 +70,7 @@ object LyricViewController : ActivePlayerListener,
     private var currentText: String? = null
     private var currentProvider: ProviderInfo? = null
     private var currentCover: File? = null
+    private var lastLandscape: Boolean? = null
 
     /** 用于处理 UI 刷新任务的 Handler */
     private val mainHandler by lazy { Handler(MAIN_LOOPER) }
@@ -95,6 +96,9 @@ object LyricViewController : ActivePlayerListener,
         NotificationCoverHelper.registerListener(this)
     }
 
+    /** 提前触发单例初始化，避免订阅端先收到事件时因惰性加载而丢弃。 */
+    fun ensureInitialized() = Unit
+
     fun close() {
         mainHandler.removeCallbacksAndMessages(null)
         LyricDataHub.removeListener(this)
@@ -105,6 +109,7 @@ object LyricViewController : ActivePlayerListener,
         currentText = null
         currentProvider = null
         currentCover = null
+        lastLandscape = null
     }
 
     /**
@@ -262,8 +267,7 @@ object LyricViewController : ActivePlayerListener,
         provider: ProviderInfo?
     ) {
         controller.setUserShowClock(false)
-        val clockId = controller.context.resources.getIdentifier("clock", "id", controller.context.packageName)
-        controller.statusBarView.findViewById<View>(clockId)?.setOnClickListener(null)
+        controller.findClockView()?.setOnClickListener(null)
         val view = controller.lyricView
         view.logoView.coverFile = null
         controller.updateCoverThemeColors(null)
@@ -335,6 +339,8 @@ object LyricViewController : ActivePlayerListener,
     }
 
     fun onOrientationChanged(landscape: Boolean) {
+        if (lastLandscape == landscape) return
+        lastLandscape = landscape
         YLog.debug(TAG, "onOrientationChanged: landscape=$landscape")
         if (landscape) {
             // 横屏：隐藏歌词，清除点击监听，完全交由系统接管
@@ -343,8 +349,7 @@ object LyricViewController : ActivePlayerListener,
             updateAllControllers {
                 setUserShowClock(true)
 
-                val clockId = context.resources.getIdentifier("clock", "id", context.packageName)
-                statusBarView.findViewById<View>(clockId)?.setOnClickListener(null)
+                findClockView()?.setOnClickListener(null)
                 YLog.debug(TAG, "onOrientationChanged landscape: userShowClock set to true, lyric hidden")
             }
         } else {
@@ -377,8 +382,7 @@ object LyricViewController : ActivePlayerListener,
                 }
                 // Fix Bug3：清除时钟上可能残留的 onClockClicked 僵尸监听。
                 // lyricView 的监听保持常驻，不在此清除，保证岛消失后用户仍可点击歌词切时钟。
-                val clockId = context.resources.getIdentifier("clock", "id", context.packageName)
-                statusBarView.findViewById<View>(clockId)?.setOnClickListener(null)
+                findClockView()?.setOnClickListener(null)
                 YLog.debug("LyricViewController", "超级岛消失，恢复时钟")
             }
             lyricView.setMiuiIslandRect(rect)
@@ -394,8 +398,7 @@ object LyricViewController : ActivePlayerListener,
         YLog.debug(TAG, "onLyricClicked → 切换到时钟")
         controller.setUserShowClock(true)
         // 给时钟注册点击，点击后切回歌词
-        val clockId = controller.context.resources.getIdentifier("clock", "id", controller.context.packageName)
-        controller.statusBarView.findViewById<View>(clockId)?.setOnClickListener {
+        controller.findClockView()?.setOnClickListener {
             onClockClicked(controller)
         }
     }
@@ -407,8 +410,7 @@ object LyricViewController : ActivePlayerListener,
         // Fix Bug2: 补刷翻译行，防止恢复后翻译行残留在 GONE 状态
         refreshTranslationVisibility(controller.lyricView)
         // 移除时钟点击监听；lyricView 的监听已常驻，无需重复注册
-        val clockId = controller.context.resources.getIdentifier("clock", "id", controller.context.packageName)
-        controller.statusBarView.findViewById<View>(clockId)?.setOnClickListener(null)
+        controller.findClockView()?.setOnClickListener(null)
     }
 
     private var lastCoverSignature = 0L

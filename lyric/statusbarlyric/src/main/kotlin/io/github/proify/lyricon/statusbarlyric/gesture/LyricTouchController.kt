@@ -93,6 +93,9 @@ internal class LyricTouchController(private val target: View) {
     /** 本次手势是否已触发长按；用于阻止长按再判定为滑动（一次手势只产出一个动作）。 */
     private var isLongPressFired: Boolean = false
 
+    /** 本次手势是否已触发滑动；用于阻止抬手时补发单击。 */
+    private var isSwipeFired: Boolean = false
+
     private val gestureDetector = GestureDetector(
         target.context,
         object : GestureDetector.SimpleOnGestureListener() {
@@ -100,8 +103,8 @@ internal class LyricTouchController(private val target: View) {
             override fun onDown(e: MotionEvent): Boolean = true
 
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                // 长按已回调过，抬起时不再补发单击
-                if (isLongPressFired) return true
+                // 长按或滑动已回调过，抬起时不再补发单击
+                if (isLongPressFired || isSwipeFired) return true
 
                 triggerHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 // 派发给 View 自身的点击监听器，保持无障碍语义与旧版行为
@@ -128,20 +131,21 @@ internal class LyricTouchController(private val target: View) {
     fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                downX = event.x
-                downY = event.y
+                downX = event.rawX
+                downY = event.rawY
                 isLongPressFired = false
+                isSwipeFired = false
                 animatePressDown()
             }
 
             MotionEvent.ACTION_MOVE -> {
-                // 横向拖动时内容跟随手指（阻尼），增强"可滑动"的感知
-                target.translationX = (event.x - downX) * DRAG_FOLLOW_DAMPING
+                // 横向拖动时内容跟随手指（阻尼），使用屏幕坐标避免 translationX 反馈干扰位移计算
+                target.translationX = (event.rawX - downX) * DRAG_FOLLOW_DAMPING
             }
 
             MotionEvent.ACTION_UP -> {
-                val dx = event.x - downX
-                val dy = event.y - downY
+                val dx = event.rawX - downX
+                val dy = event.rawY - downY
                 handleActionUp(dx, dy)
             }
 
@@ -178,6 +182,7 @@ internal class LyricTouchController(private val target: View) {
             return
         }
 
+        isSwipeFired = true
         playSwipeKick(dx)
         triggerHaptic(HapticFeedbackConstants.KEYBOARD_TAP)
         gestureListener?.invoke(

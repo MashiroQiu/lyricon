@@ -34,9 +34,10 @@ object YoYoAnimation {
                 override fun onAnimationStart(p0: Animator) {}
                 override fun onAnimationRepeat(p0: Animator) {}
                 override fun onAnimationCancel(p0: Animator) {
-                    if (target.getTag(KEY_ANIM_LOCK) === owner) {
-                        target.setTag(KEY_ANIM_LOCK, null)
-                    }
+                    if (target.getTag(KEY_ANIM_LOCK) !== owner) return
+                    target.setTag(KEY_ANIM_LOCK, null)
+                    target.setTag(KEY_ANIM_HANDLE, null)
+                    onCompleted(target, true)
                 }
 
                 override fun onAnimationEnd(p0: Animator) {
@@ -50,6 +51,10 @@ object YoYoAnimation {
 
                     if (!deferIn) {
                         playIn(target, inConfig, incomingOwner, onCompleted)
+                    } else if (!target.isAttachedToWindow) {
+                        target.setTag(KEY_ANIM_LOCK, null)
+                        target.setTag(KEY_ANIM_HANDLE, null)
+                        onCompleted(target, true)
                     } else {
                         // 内容提交后等一帧，让测量/布局先完成再启动 in。
                         target.post {

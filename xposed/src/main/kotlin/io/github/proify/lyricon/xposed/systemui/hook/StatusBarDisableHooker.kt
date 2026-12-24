@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2026 Proify, Tomakino
  * Licensed under the Apache License, Version 2.0
  * http://www.apache.org/licenses/LICENSE-2.0
@@ -46,6 +46,8 @@ object StatusBarDisableHooker {
      */
     private val listeners = CopyOnWriteArraySet<OnStatusBarDisableListener>()
 
+    private var unhookHandle: XposedInterface.HookHandle? = null
+
     /**
      * 注册状态栏禁用事件监听器
      *
@@ -64,6 +66,13 @@ object StatusBarDisableHooker {
         listeners.remove(listener)
     }
 
+    /** 解除 Hook 并清空监听，供热重载清理。 */
+    fun close() {
+        unhookHandle?.unhook()
+        unhookHandle = null
+        listeners.clear()
+    }
+
     /**
      * 执行 Hook 注入
      *
@@ -75,6 +84,8 @@ object StatusBarDisableHooker {
      */
     @SuppressLint("PrivateApi")
     fun inject(module: XposedModule, classLoader: ClassLoader) {
+        unhookHandle?.unhook()
+        unhookHandle = null
         try {
             val clazz = Class.forName(
                 "com.android.systemui.statusbar.phone.fragment.CollapsedStatusBarFragment",
@@ -90,7 +101,7 @@ object StatusBarDisableHooker {
             )
 
             @Suppress("ObjectLiteralToLambda")
-            module.hook(method).intercept(object : XposedInterface.Hooker {
+            unhookHandle = module.hook(method).intercept(object : XposedInterface.Hooker {
                 /**
                  * Hook 回调：在 disable 方法执行后拦截
                  *
@@ -104,6 +115,8 @@ object StatusBarDisableHooker {
                  */
                 override fun intercept(chain: XposedInterface.Chain): Any? {
                     chain.proceed()
+                    val displayId = chain.args[0] as Int
+                    if (displayId != android.view.Display.DEFAULT_DISPLAY) return null
                     val state1 = chain.args[1] as Int
                     val animate = chain.args[3] as Boolean
 

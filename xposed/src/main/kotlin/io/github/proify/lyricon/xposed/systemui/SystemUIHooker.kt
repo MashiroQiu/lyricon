@@ -144,6 +144,7 @@ object SystemUIHooker : PackageHooker() {
         ViewVisibilityTracker.initialize(module, classLoader)
         initDataChannel()
 
+        io.github.proify.lyricon.xposed.systemui.lyric.LyricViewController.ensureInitialized()
         initLyriconService()
 
         StatusBarDisableHooker.inject(module, classLoader)
@@ -154,7 +155,7 @@ object SystemUIHooker : PackageHooker() {
             override fun onDisableStateChanged(shouldHide: Boolean, animate: Boolean) {
                 if (lastDisableStateChanged == shouldHide) return
                 lastDisableStateChanged = shouldHide
-                StatusBarViewManager.forEach { it.onDisableStateChanged(shouldHide) }
+                StatusBarViewManager.forEachOnMainThread { it.onDisableStateChanged(shouldHide) }
             }
         })
 
@@ -281,6 +282,7 @@ object SystemUIHooker : PackageHooker() {
         LyricDataHub.close()
         LyricPrefs.close()
         StatusBarViewResolver.close()
+        StatusBarDisableHooker.close()
         OplusCapsuleHooker.close()
         StatusBarColorMonitor.close()
         NotificationCoverHelper.destroy()

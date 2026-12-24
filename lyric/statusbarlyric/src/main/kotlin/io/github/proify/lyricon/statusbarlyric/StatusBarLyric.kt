@@ -206,6 +206,9 @@ class StatusBarLyric(
     /** 休眠期间缓存的定位请求；null 表示休眠期间没有收到过定位。 */
     private var pendingSleepPosition: Long? = null
 
+    /** 最近一次收到的播放进度，用于视图 detach/reattach 后恢复当前行。 */
+    private var lastKnownPosition: Long = 0L
+
     /** 当前是否持有歌词内容，用于超时判定。 */
     private var hasLyricContent: Boolean = false
 
@@ -380,6 +383,7 @@ class StatusBarLyric(
 
     /** 设置结构化歌曲歌词；传 null 表示清空。 */
     fun setSong(song: Song?) {
+        lastKnownPosition = 0L
         contentState = LyricContent.SongContent(song)
         textView.song = song
         hasLyricContent = !song?.lyrics.isNullOrEmpty()
@@ -388,6 +392,7 @@ class StatusBarLyric(
 
     /** 设置纯文本歌词；传 null 或空白表示清空。 */
     fun setText(text: String?) {
+        lastKnownPosition = 0L
         contentState = LyricContent.PlainText(text)
         textView.text = text
         hasLyricContent = !text.isNullOrBlank()
@@ -425,6 +430,7 @@ class StatusBarLyric(
 
     /** 定位到指定进度，会立即刷新歌词行。 */
     fun seekTo(position: Long) {
+        lastKnownPosition = position
         if (isSleepMode) {
             pendingSleepPosition = position
             return
@@ -436,6 +442,7 @@ class StatusBarLyric(
 
     /** 按当前播放进度同步歌词（不重置行内动画）；休眠期间只记录不刷新。 */
     fun setPosition(position: Long) {
+        lastKnownPosition = position
         if (isSleepMode) {
             pendingSleepPosition = position
             return
@@ -467,8 +474,8 @@ class StatusBarLyric(
     // --- 触摸事件 ---
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        // 手势关闭：不消费任何触摸事件，避免拦截状态栏下拉/边缘手势
-        if (!touchController.isGestureEnabled) return false
+        // 手势关闭：交给系统默认触摸行为，确保回退的点击监听器（切换时钟）仍可触发
+        if (!touchController.isGestureEnabled) return super.onTouchEvent(event)
         return touchController.onTouchEvent(event)
     }
 
@@ -564,6 +571,26 @@ class StatusBarLyric(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         viewTreeObserver.addOnGlobalLayoutListener(cameraLayoutListener)
+        // LyricPlayerView 在 detach 时会 reset() 清空子视图，重新 attach 后按缓存恢复内容与进度
+        if (!textView.hasVisibleLyricContent() && contentState !is LyricContent.None) {
+            when (val content = contentState) {
+                is LyricContent.None -> Unit
+                is LyricContent.SongContent -> {
+                    val song = content.song
+                    if (song != null) {
+                        textView.song = song
+                        if (lastKnownPosition > 0L) textView.seekTo(lastKnownPosition)
+                    }
+                }
+                is LyricContent.PlainText -> {
+                    if (!content.text.isNullOrBlank()) {
+                        textView.text = content.text
+                    }
+                }
+            }
+            textView.setAnimationsPaused(!isPlaying || isSleepMode)
+            refreshLyricTimeoutState()
+        }
         // 延迟一帧读取，确保 View 树第一次 layout 已完成，坐标稳定
         mainHandler.post {
             val loc = IntArray(2)

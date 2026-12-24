@@ -78,6 +78,7 @@ class StatusBarViewController(
     private var colorMonitorView: View? = null
     private var coverColorPaletteResult: ColorPaletteResult? = null
     private var systemStatusBarColor: SystemStatusBarColor? = null
+    private var pendingUnlockRecheck: Runnable? = null
 
     private val colorChangeListener = object : OnColorChangeListener {
 
@@ -123,6 +124,8 @@ class StatusBarViewController(
     fun onDestroy() {
         if (destroyed) return
         destroyed = true
+        pendingUnlockRecheck?.let { StatusBarViewManager.mainHandler.removeCallbacks(it) }
+        pendingUnlockRecheck = null
         statusBarView.removeOnAttachStateChangeListener(statusBarAttachListener)
         statusBarView.viewTreeObserver.removeOnGlobalLayoutListener(onGlobalLayoutListener)
         lyricView.removeOnAttachStateChangeListener(lyricAttachListener)
@@ -252,10 +255,12 @@ class StatusBarViewController(
         val anchor = baseStyle.anchor
         val anchorId = context.resources.getIdentifier(anchor, "id", context.packageName)
         val anchorView = statusBarView.findViewById<View>(anchorId) ?: return run {
+            if (isMiuiIslandShowing) pendingLocationUpdate = true
             YLog.error(TAG, "Lyric anchor view $anchor not found")
         }
 
         val anchorParent = anchorView.parent as? ViewGroup ?: return run {
+            if (isMiuiIslandShowing) pendingLocationUpdate = true
             YLog.error(TAG, "Lyric anchor parent not found")
         }
 
@@ -291,16 +296,15 @@ class StatusBarViewController(
 
     fun checkLyricViewExists() {
         if (lyricView.isAttachedToWindow) return
-        if (isMiuiIslandShowing) {
-            pendingLocationUpdate = true
-            return
-        }
+        // 未 attach 时即使超级岛显示中也要立即注入，避免岛常驻期间歌词完全丢失
         lastAnchor = ""
         lastInsertionOrder = -1
         updateLyricStyle(currentLyricStyle)
     }
 
     // --- 辅助方法 ---
+
+    internal fun findClockView(): View? = getClockView()
 
     private fun getClockView(): View? = ClockViewFinder.find(statusBarView)
 
@@ -445,6 +449,10 @@ class StatusBarViewController(
     private val lyricAttachListener = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(v: View) {
             YLog.info(TAG, "LyricView attached")
+            if (!destroyed) {
+                lyricView.updateVisibility()
+                applyVisibilityRulesNow()
+            }
         }
 
         override fun onViewDetachedFromWindow(v: View) {
@@ -463,18 +471,30 @@ class StatusBarViewController(
     }
 
     override fun onScreenOn() {
-        lyricView.updateVisibility()
         lyricView.isSleepMode = false
+        lyricView.updateVisibility()
     }
 
     override fun onScreenOff() {
-        lyricView.updateVisibility()
+        pendingUnlockRecheck?.let { StatusBarViewManager.mainHandler.removeCallbacks(it) }
+        pendingUnlockRecheck = null
         lyricView.isSleepMode = true
+        lyricView.updateVisibility()
     }
 
     override fun onScreenUnlocked() {
-        lyricView.updateVisibility()
         lyricView.isSleepMode = false
+        lyricView.updateVisibility()
+        pendingUnlockRecheck?.let { StatusBarViewManager.mainHandler.removeCallbacks(it) }
+        val task = Runnable {
+            pendingUnlockRecheck = null
+            if (!destroyed) {
+                lyricView.updateVisibility()
+                applyVisibilityRulesNow()
+            }
+        }
+        pendingUnlockRecheck = task
+        StatusBarViewManager.mainHandler.postDelayed(task, 150L)
     }
 
     fun onDisableStateChanged(shouldHide: Boolean) {

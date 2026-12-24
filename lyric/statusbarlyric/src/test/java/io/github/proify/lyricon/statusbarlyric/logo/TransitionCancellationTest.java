@@ -104,4 +104,36 @@ public class TransitionCancellationTest {
             verify(h.stages.get(0).handle, never()).stop(true);
         }
     }
+
+    @Test public void externalCancelOnOutgoingAnimationReleasesLockAndNotifiesCancelled() {
+        try (Harness h = new Harness()) {
+            boolean[] completed = {false, false};
+            YoYoAnimation.INSTANCE.switchContent(h.view, h.config, h.config, target -> Unit.INSTANCE,
+                (target, cancelled) -> {
+                    completed[0] = true;
+                    completed[1] = cancelled;
+                    return Unit.INSTANCE;
+                }, false);
+            h.stages.get(0).listener.onAnimationCancel(mock(Animator.class));
+            assertTrue(completed[0]);
+            assertTrue(completed[1]);
+        }
+    }
+
+    @Test public void detachedDeferredIncomingAnimationCompletesInsteadOfPosting() {
+        try (Harness h = new Harness()) {
+            when(h.view.isAttachedToWindow()).thenReturn(false);
+            boolean[] completed = {false, false};
+            YoYoAnimation.INSTANCE.switchContent(h.view, h.config, h.config, target -> Unit.INSTANCE,
+                (target, cancelled) -> {
+                    completed[0] = true;
+                    completed[1] = cancelled;
+                    return Unit.INSTANCE;
+                }, true);
+            h.stages.get(0).listener.onAnimationEnd(mock(Animator.class));
+            assertTrue(completed[0]);
+            assertTrue(completed[1]);
+            verify(h.view, never()).post(any(Runnable.class));
+        }
+    }
 }
