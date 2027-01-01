@@ -56,6 +56,13 @@ configure<ApplicationExtension> {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
+            // The SDK's default rules root thousands of TypeReferences for unused endpoints.
+            // lyric/ai supplies the narrower rules for Chat Completions and its Jackson metadata.
+            optimization {
+                keepRules {
+                    ignoreFrom("com.openai:openai-java-core")
+                }
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

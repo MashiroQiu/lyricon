@@ -33,14 +33,16 @@ internal object HookMethods {
     }
 
     fun hookMethod(member: Member, callback: MethodCallback): XposedInterface.HookHandle =
-        ModuleEntry.instance.hook(member as Method).intercept { chain ->
-            val param = MethodCallback.MethodHookParam(chain.thisObject, chain.args.toTypedArray())
-            // Listener failures must never suppress the SystemUI method.
-            runCatching { callback.beforeHookedMethod(param) }
-                .onFailure { YLog.error("ModernHooks", "before callback failed", it) }
-            param.result = chain.proceed(param.args)
-            runCatching { callback.afterHookedMethod(param) }
-                .onFailure { YLog.error("ModernHooks", "after callback failed", it) }
-            param.result
-        }
+        ModuleEntry.instance.hook(member as Method).intercept(object : XposedInterface.Hooker {
+            override fun intercept(chain: XposedInterface.Chain): Any? {
+                val param = MethodCallback.MethodHookParam(chain.thisObject, chain.args.toTypedArray())
+                // Listener failures must never suppress the SystemUI method.
+                runCatching { callback.beforeHookedMethod(param) }
+                    .onFailure { YLog.error("ModernHooks", "before callback failed", it) }
+                param.result = chain.proceed(param.args)
+                runCatching { callback.afterHookedMethod(param) }
+                    .onFailure { YLog.error("ModernHooks", "after callback failed", it) }
+                return param.result
+            }
+        })
 }

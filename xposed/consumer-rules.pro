@@ -32,3 +32,14 @@
 -keep class okio.AsyncTimeout { *; }
 -keep class okio.AsyncTimeout$* { *; }
 -keep class okio.PriorityQueue { *; }
+
+# API 102 enters from java_init.list and retains hooks across module updates.
+-keep class io.github.proify.lyricon.xposed.ModuleEntry { *; }
+-keep class io.github.proify.lyricon.xposed.ModuleEntry$* { *; }
+-keep class * implements io.github.libxposed.api.XposedInterface$Hooker { *; }
+-keep class io.github.proify.lyricon.common.util.ReloadableBinders { *; }
+
+# API 5 exposes no shutdown API. finishRetirement reads this field reflectively.
+-keep class com.hchen.superlyricapi.internal.Background { *; }
+-keep class io.github.proify.lyricon.xposed.systemui.SuperLyricInput { *; }
+-dontwarn android.os.ServiceManager

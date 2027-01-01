@@ -63,14 +63,16 @@ object StatusBarViewResolver {
         runCatching {
             val phoneStatusBar = classLoader.loadClass("com.android.systemui.statusbar.phone.PhoneStatusBarView")
             val method = phoneStatusBar.getDeclaredMethod("onConfigurationChanged", android.content.res.Configuration::class.java)
-            module.hook(method).intercept { chain ->
-                val result = chain.proceed()
-                val config = chain.args[0] as android.content.res.Configuration
-                val landscape = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                MiuiIslandHooker.onOrientationChanged(landscape)
-                io.github.proify.lyricon.xposed.systemui.lyric.LyricViewController.onOrientationChanged(landscape)
-                result
-            }
+            module.hook(method).intercept(object : XposedInterface.Hooker {
+                override fun intercept(chain: XposedInterface.Chain): Any? {
+                    val result = chain.proceed()
+                    val config = chain.args[0] as android.content.res.Configuration
+                    val landscape = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                    MiuiIslandHooker.onOrientationChanged(landscape)
+                    io.github.proify.lyricon.xposed.systemui.lyric.LyricViewController.onOrientationChanged(landscape)
+                    return result
+                }
+            })
         }.onFailure { YLog.debug("StatusBarViewResolver", "ROM orientation hook unavailable: $it") }
 
 
