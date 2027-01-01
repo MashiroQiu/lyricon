@@ -162,6 +162,7 @@ object SystemUIHooker : PackageHooker() {
         StatusBarColorMonitor.initialize(module, classLoader)
         AiTranslator.init(context)
         SystemUIMediaUtils.init(context)
+        runCatching { SuperLyricInput.start(context) }.onFailure { YLog.error(TAG, "API 5 init failed", it) }
         StatusBarViewResolver.init(module, context, classLoader)
     }
 
@@ -269,6 +270,7 @@ object SystemUIHooker : PackageHooker() {
     fun restoreViews(roots: List<ViewGroup>) { roots.forEach { addStatusBarView(it) } }
 
     fun retireOnMain() {
+        runCatching { SuperLyricInput.close() }.onFailure { YLog.error(TAG, "API 5 close failed", it) }
         mainCoroutineScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         pendingAttachments.forEach { (view, listener) -> view.removeOnAttachStateChangeListener(listener) }
         pendingAttachments.clear()

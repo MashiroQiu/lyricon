@@ -142,7 +142,10 @@ class ModuleEntry : XposedModule() {
             if (readyPackages.containsKey(PackageNames.SYSTEM_UI)) AiTranslator.beginRetirement()
             ReloadableBinders.retire()
             ReloadJobs.retire()
-            if (readyPackages.containsKey(PackageNames.SYSTEM_UI)) AiTranslator.finishRetirement()
+            if (readyPackages.containsKey(PackageNames.SYSTEM_UI)) {
+                AiTranslator.finishRetirement()
+                io.github.proify.lyricon.xposed.systemui.SuperLyricInput.finishRetirement()
+            }
             io.github.proify.lyricon.xposed.hook.LibraryWorkers.close()
             param.setSavedInstanceState(saved)
             readyPackages.clear()

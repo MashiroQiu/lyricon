@@ -55,6 +55,8 @@ dependencies {
     implementation(project(":opencc-lite"))
 
     implementation(project(":lyric:bridge:central"))
+    implementation(project(":lyric:bridge:provider"))
+    implementation("com.github.HChenX.SuperLyricApi:SuperLyricApi:5.0")
 
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)
