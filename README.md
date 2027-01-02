@@ -1,3 +1,20 @@
+## 词幕 XY24 · 减少副行空转
+
+[下载 XY24 签名 APK](https://github.com/MashiroQiu/lyricon/raw/refs/heads/apk-20261111-paired/Lyricon-1.0.50-xy24-api102-R8-20270102.apk) · 5.83 MB · [源码](https://github.com/MashiroQiu/lyricon/commit/caafd52d3c2dbd269e5a4aa5b7ac504560d20278)
+
+XY23 可以覆盖安装，保留 API 102、热重载、超级岛避让和 R8 裁剪。多播放器歌词恢复请搭配 [SuperLyricX R4](https://github.com/MashiroQiu/SuperLyric/releases/tag/slx-api102-r4-20270102)。
+
+- 副行等待下一个词时停止无效的帧回调。收到新的逐字进度后恢复动画。
+- 隐藏的背景歌词需要推进时，按实际经过的时间更新，延后下一次回调，避免唤起隐藏行重绘。显示后仍按原有节奏绘制。
+
+### 验证
+
+146 项 JVM 测试通过，已核验签名、API 102 及热重载入口。尚未在实体手机测量 SystemUI CPU、耗电和温度。
+
+SHA-256 `2d1390795a5dd43ca552e21bed2e5413b48c4ab64da710dfca841eb4ee0f666f`
+
+---
+
 ## SuperLyricX R2 与词幕 XY23 · R8 精简版
 
 - [SuperLyricX-1.0.0-api102-r2-R8-20270101.apk](https://github.com/MashiroQiu/SuperLyric/raw/refs/heads/apk-20261111-paired/SuperLyricX-1.0.0-api102-r2-R8-20270101.apk) · 34.00 MB → 5.50 MB，减少 83.8% · 源码 [`71f8c5d`](https://github.com/MashiroQiu/SuperLyric/commit/71f8c5d85c0dc15b01d15ef2e69c2b9afa970e46)
