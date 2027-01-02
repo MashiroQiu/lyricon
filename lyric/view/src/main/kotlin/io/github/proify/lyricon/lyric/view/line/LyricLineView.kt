@@ -145,36 +145,23 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     /** 隐藏时仍推进时间轴；背景歌词行需要靠 isStarted 触发显示，不能因 GONE 停表。 */
     var runWhenHidden = false
 
-    /** 隐藏行累计的帧间隔，用于降频推进而不是丢时间。 */
-    private var hiddenDeltaNanos = 0L
-    private var hiddenFrameCount = 0
-
-    /** 帧调度：每帧步进当前渲染器，有变化时请求重绘。 */
+    // updatePosition restarts the animator at the next word. Waiting for a word
+    // does not require continuous frames, even for a background vocal line.
     private val animator = FrameAnimator(
-        onFrame = onFrame@{ deltaNanos ->
-            // 背景次行不可见时只需要在词时间边界附近醒来；30fps 足够触发且省电。
-            if (!isShown && runWhenHidden) {
-                hiddenDeltaNanos += deltaNanos
-                hiddenFrameCount++
-                if (hiddenFrameCount % 2 != 0) return@onFrame false
-                val delta = hiddenDeltaNanos
-                hiddenDeltaNanos = 0L
-                return@onFrame activeRenderer.step(delta, _model, lineState, measuredWidth)
-            }
-            hiddenDeltaNanos = 0L
+        onFrame = { deltaNanos ->
             activeRenderer.step(deltaNanos, _model, lineState, measuredWidth)
         },
-        requestInvalidate = { invalidate() },
+        // step() can reveal the line via its progress listener.
+        requestInvalidate = { if (isShown) invalidate() },
         shouldRun = {
-            isAttachedToWindow && windowVisibility == VISIBLE && (isShown || runWhenHidden) &&
-                !animationPaused && (activeRenderer.needsAnimationFrame || (runWhenHidden && !activeRenderer.isFinished))
-        },
-        keepRunning = {
-            activeRenderer.needsAnimationFrame || (runWhenHidden && !activeRenderer.isFinished)
+            isAttachedToWindow && windowVisibility == VISIBLE && !animationPaused &&
+                LineFramePolicy.shouldRun(activeRenderer.needsAnimationFrame, isShown, runWhenHidden)
         },
         post = { runnable -> post(runnable) },
         removePost = { runnable -> removeCallbacks(runnable) },
-        nextFrameDelayMillis = { activeRenderer.nextFrameDelayMillis },
+        nextFrameDelayMillis = {
+            LineFramePolicy.delayMillis(isShown, activeRenderer.nextFrameDelayMillis)
+        },
     )
 
     private val scrollStart = Runnable {

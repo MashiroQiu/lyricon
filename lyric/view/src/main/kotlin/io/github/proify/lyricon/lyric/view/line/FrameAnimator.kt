@@ -8,6 +8,16 @@ package io.github.proify.lyricon.lyric.view.line
 
 import android.view.Choreographer
 
+/** Hidden background vocals still need progress events to reveal their first word. */
+internal object LineFramePolicy {
+    fun shouldRun(needsFrame: Boolean, shown: Boolean, runWhenHidden: Boolean): Boolean =
+        needsFrame && (shown || runWhenHidden)
+
+    // Delay the callback itself. FrameAnimator accounts for the real elapsed time.
+    fun delayMillis(shown: Boolean, rendererDelay: Long): Long =
+        if (shown) rendererDelay else maxOf(32L, rendererDelay)
+}
+
 /**
  * 基于 [Choreographer] 的帧调度器：与 [LyricLineView] 解耦。
  *

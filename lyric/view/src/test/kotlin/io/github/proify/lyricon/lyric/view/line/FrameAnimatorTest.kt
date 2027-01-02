@@ -4,6 +4,43 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FrameAnimatorTest {
+    @Test fun waitingSecondaryLineSleepsUntilProgressAndCanRevealItself() {
+        var needsFrame = false
+        var shown = false
+        var elapsed = 0L
+        val delays = mutableListOf<Long>()
+        val animator = FrameAnimator(
+            onFrame = { delta ->
+                elapsed += delta
+                if (elapsed >= 33_000_000L) shown = true
+                true
+            },
+            requestInvalidate = {},
+            shouldRun = { LineFramePolicy.shouldRun(needsFrame, shown, runWhenHidden = true) },
+            nextFrameDelayMillis = { LineFramePolicy.delayMillis(shown, 0L) },
+            post = { it.run() },
+            removePost = {},
+            scheduleFrame = { _, delay -> delays.add(delay) },
+            cancelFrame = {},
+        )
+        animator.startIfNeeded()
+        assertTrue(delays.isEmpty())
+        needsFrame = true
+        animator.startIfNeeded()
+        animator.doFrame(1_000_000_000L)
+        assertEquals(listOf(0L, 32L), delays)
+        animator.doFrame(1_033_333_333L)
+        assertTrue(shown)
+        assertEquals(33_333_333L, elapsed)
+        assertEquals(0L, delays.last())
+        needsFrame = false
+        animator.doFrame(1_050_000_000L)
+        assertFalse(animator.isRunning)
+        assertEquals(3, delays.size)
+        assertFalse(LineFramePolicy.shouldRun(true, shown = false, runWhenHidden = false))
+        assertEquals(800L, LineFramePolicy.delayMillis(shown = false, rendererDelay = 800L))
+    }
+
     @Test fun scrollWaitSleepsUntilTheDeadlineWithoutChangingNativeAnimationCadence() {
         var waiting = true
         var requestedDelay = -1L
